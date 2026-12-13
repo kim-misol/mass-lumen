@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+*.tsbuildinfo
+.env*
+.DS_Store
+.claude/settings.local.json
+# 승인받은 전례문은 저장소에 올리지 않는다
+src/content/private/

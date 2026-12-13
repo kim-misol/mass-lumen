@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": ["Read(./node_modules/**)", "Read(./package-lock.json)", "Read(./.env*)"],
+    "ask": ["Bash(git push:*)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/typecheck.sh", "timeout": 60 }]
+      }
+    ]
+  }
+}

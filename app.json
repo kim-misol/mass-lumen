@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "미사 루멘",
+    "slug": "mass-lumen",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": { "supportsTablet": true },
+    "android": {},
+    "web": { "bundler": "metro" },
+    "plugins": ["expo-status-bar"]
+  }
+}
