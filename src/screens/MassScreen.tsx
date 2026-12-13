@@ -2,6 +2,7 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BEFORE_MASS } from '../content/guide';
 import { READINGS_URL, STEPS } from '../content/mass';
+import { seasonOf } from '../season';
 import type { PrefsApi } from '../storage';
 import { color } from '../theme';
 import { Chip } from '../ui';
@@ -12,7 +13,8 @@ export function MassScreen({ prefs, update }: PrefsApi) {
   const [preparing, setPreparing] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const steps = STEPS.filter((x) => prefs.sunday || !x.sundayOnly);
+  const season = seasonOf(new Date());
+  const steps = STEPS.filter((x) => (prefs.sunday || !x.sundayOnly) && !(season && x.id === 'gloria'));
   // 평일에 없는 순서를 보고 있었다면 그 다음 순서를 보여준다
   const from = STEPS.findIndex((x) => x.id === prefs.stepId);
   const currentId = STEPS.slice(Math.max(0, from)).find((x) => steps.includes(x))?.id ?? steps[0]!.id;
@@ -42,6 +44,7 @@ export function MassScreen({ prefs, update }: PrefsApi) {
           </View>
           <Text style={s.count}>{index + 1} / {steps.length}</Text>
         </View>
+        {season && <Text style={s.count}>{season} 시기예요. 대영광송은 빠져요. (대축일은 예외)</Text>}
       </View>
 
       {preparing ? (
