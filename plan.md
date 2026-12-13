@@ -22,7 +22,7 @@
 ## 확인
 - [x] 웹
 - [x] iPhone 시뮬레이터 (Expo Go)
-- [ ] Android 에뮬레이터 (Android용 Expo Go 다운로드 필요)
+- [x] Android 에뮬레이터 (Expo Go)
 - [ ] 실제 휴대폰에 설치하고 오프라인 확인
 
 ## 남은 일: 사람이 해야 하는 것
