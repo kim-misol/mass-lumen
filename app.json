@@ -5,9 +5,32 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "ios": { "supportsTablet": true },
-    "android": {},
-    "web": { "bundler": "metro" },
-    "plugins": ["expo-status-bar"]
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.misolkim.masslumen",
+      "appleTeamId": "W8RQH9QGKQ",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "2"
+    },
+    "android": {
+      "package": "com.misolkim.masslumen",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1F1812"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-status-bar"
+    ],
+    "icon": "./assets/icon.png",
+    "experiments": {
+      "baseUrl": "/mass-lumen"
+    }
   }
 }

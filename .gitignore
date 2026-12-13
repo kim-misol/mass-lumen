@@ -7,3 +7,7 @@ dist/
 .claude/settings.local.json
 # 승인받은 전례문은 저장소에 올리지 않는다
 src/content/private/
+
+# prebuild 생성물
+/ios/
+/android/

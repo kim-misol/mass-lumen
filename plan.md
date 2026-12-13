@@ -18,12 +18,20 @@
 - [x] 기도문 목록과 쓰는 때 (전문은 샘플)
 - [x] 세례 교리 7개 단원, 퀴즈, 진도
 - [x] 글자 크기 설정
+- [x] 앱 아이콘 (M과 불꽃)
+- [x] Apple 번들 ID 등록, App Store Connect 앱 생성
 
 ## 확인
 - [x] 웹
 - [x] iPhone 시뮬레이터 (Expo Go)
 - [x] Android 에뮬레이터 (Expo Go)
-- [ ] 실제 휴대폰에 설치하고 오프라인 확인
+- [x] TestFlight에 0.1.0 (1) 업로드
+- [x] 웹 링크 배포: https://kim-misol.github.io/mass-lumen/ (`npm run deploy:web`)
+- [x] 외부 테스트용 0.1.0 (2) 업로드
+- [x] TestFlight 베타 심사 제출 (2026-12-13, 빌드 2)
+- [ ] 심사 승인 후 TestFlight 공개 링크 켜기
+- [ ] iPhone에 설치하고 오프라인 확인
+- [ ] Android APK 빌드와 설치
 
 ## 남은 일: 사람이 해야 하는 것
 - [ ] 저작권 사용 승인 신청 (총무부 02-460-7552, mano@cbck.or.kr)
