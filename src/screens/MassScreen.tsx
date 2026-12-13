@@ -2,6 +2,7 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BEFORE_MASS } from '../content/guide';
 import { READINGS_URL, STEPS } from '../content/mass';
+import { PoseFigure } from '../PoseFigure';
 import { seasonOf } from '../season';
 import type { PrefsApi } from '../storage';
 import { color } from '../theme';
@@ -75,7 +76,10 @@ export function MassScreen({ prefs, update }: PrefsApi) {
                   <Text style={[s.name, big(21)]}>{step.name}</Text>
                   <Text style={s.pose}>{step.pose}</Text>
                 </View>
-                <Text style={[s.soft, big(15)]}>{step.who}: {step.lead}</Text>
+                <View style={s.poseRow}>
+                  <PoseFigure pose={step.pose} />
+                  <Text style={[s.soft, s.lead, big(15)]}>{step.who}: {step.lead}</Text>
+                </View>
                 {practice && !revealed ? (
                   <Pressable accessibilityRole="button" onPress={() => setRevealed(true)} style={s.reveal}>
                     <Text style={s.revealText}>내 응답을 떠올린 뒤 눌러 확인</Text>
@@ -138,6 +142,8 @@ const s = StyleSheet.create({
   name: { color: color.ink, fontWeight: '700', flexShrink: 1 },
   pose: { backgroundColor: color.ink, color: color.card, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, overflow: 'hidden', fontWeight: '700' },
   soft: { color: color.inkSoft },
+  poseRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  lead: { flex: 1 },
   mineBox: { backgroundColor: color.response, borderRadius: 12, padding: 12 },
   label: { color: color.inkGold, fontSize: 12 },
   mine: { color: color.ink, fontWeight: '700' },
