@@ -2,8 +2,9 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BEFORE_MASS } from '../content/guide';
 import { READINGS_URL, STEPS } from '../content/mass';
+import { EucharisticForms } from '../EucharisticForms';
 import { PoseFigure } from '../PoseFigure';
-import { seasonOf } from '../season';
+import { seasonOf, solemnityOf } from '../season';
 import type { PrefsApi } from '../storage';
 import { color } from '../theme';
 import { Chip } from '../ui';
@@ -15,7 +16,9 @@ export function MassScreen({ prefs, update }: PrefsApi) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const season = seasonOf(new Date());
-  const steps = STEPS.filter((x) => (prefs.sunday || !x.sundayOnly) && !(season && x.id === 'gloria'));
+  const solemnity = solemnityOf(new Date());
+  const full = prefs.sunday || !!solemnity;
+  const steps = STEPS.filter((x) => (full || !x.sundayOnly) && !(season && !solemnity && x.id === 'gloria'));
   // 평일에 없는 순서를 보고 있었다면 그 다음 순서를 보여준다
   const from = STEPS.findIndex((x) => x.id === prefs.stepId);
   const currentId = STEPS.slice(Math.max(0, from)).find((x) => steps.includes(x))?.id ?? steps[0]!.id;
@@ -45,7 +48,9 @@ export function MassScreen({ prefs, update }: PrefsApi) {
           </View>
           <Text style={s.count}>{index + 1} / {steps.length}</Text>
         </View>
-        {season && <Text style={s.count}>{season} 시기예요. 대영광송은 빠져요. (대축일은 예외)</Text>}
+        {solemnity
+          ? <Text style={s.count}>오늘은 {solemnity}이에요. 주일처럼 진행해요.</Text>
+          : season && <Text style={s.count}>{season} 시기예요. 대영광송은 빠져요.</Text>}
       </View>
 
       {preparing ? (
@@ -91,6 +96,7 @@ export function MassScreen({ prefs, update }: PrefsApi) {
                   </View>
                 )}
                 <Text style={[s.soft, big(14)]}>{step.why}</Text>
+                {step.id === 'euch' && <EucharisticForms scale={prefs.scale} />}
                 {step.link && (
                   <Pressable accessibilityRole="link" onPress={() => Linking.openURL(READINGS_URL)} style={s.link}>
                     <Text style={s.linkText}>오늘의 말씀 열기 (공식 매일미사)</Text>

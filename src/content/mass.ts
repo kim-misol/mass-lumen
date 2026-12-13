@@ -39,3 +39,11 @@ export const STEPS: Step[] = rows.map(([id, section, name, pose, who, lead, mine
 }));
 
 export const READINGS_URL = 'https://missa.cbck.or.kr/';
+
+// 감사 기도 양식 안내. 직접 쓴 설명이며 전례문이 아니다.
+export const EUCHARISTIC_PRAYERS = [
+  { label: '1양식', note: '로마 전문이라고도 불러요. 가장 길고 오래된 양식으로 성인들의 이름이 나와요.' },
+  { label: '2양식', note: '가장 짧아요. 평일 미사에서 자주 들어요.' },
+  { label: '3양식', note: '주일과 축일 미사에서 자주 들어요.' },
+  { label: '4양식', note: '창조부터 구원까지의 이야기를 길게 감사드려요.' },
+];
