@@ -1,5 +1,6 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BEFORE_MASS } from '../content/guide';
 import { READINGS_URL, STEPS } from '../content/mass';
 import type { PrefsApi } from '../storage';
 import { color } from '../theme';
@@ -8,6 +9,7 @@ import { Chip } from '../ui';
 export function MassScreen({ prefs, update }: PrefsApi) {
   const [practice, setPractice] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const steps = STEPS.filter((x) => prefs.sunday || !x.sundayOnly);
@@ -28,7 +30,10 @@ export function MassScreen({ prefs, update }: PrefsApi) {
       <View style={s.header}>
         <View style={s.row}>
           <Text style={s.title}>미사 루멘</Text>
-          <Chip label={practice ? '연습 모드 켜짐' : '연습 모드'} on={practice} onPress={() => setPractice(!practice)} />
+          <View style={s.seg}>
+            <Chip label="미사 전" on={preparing} onPress={() => setPreparing(!preparing)} />
+            <Chip label={practice ? '연습 모드 켜짐' : '연습 모드'} on={practice} onPress={() => setPractice(!practice)} />
+          </View>
         </View>
         <View style={s.row}>
           <View style={s.seg}>
@@ -39,7 +44,18 @@ export function MassScreen({ prefs, update }: PrefsApi) {
         </View>
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={s.list}>
+      {preparing ? (
+        <ScrollView key="before" contentContainerStyle={s.list}>
+          {BEFORE_MASS.map((tip) => (
+            <View key={tip.title} style={s.tip}>
+              <Text style={[s.tipTitle, big(16)]}>{tip.title}</Text>
+              <Text style={[s.itemPose, big(14)]}>{tip.body}</Text>
+            </View>
+          ))}
+          <Text style={s.itemPose}>본당마다 조금 다를 수 있어요.</Text>
+        </ScrollView>
+      ) : (
+      <ScrollView key="steps" ref={scroll} contentContainerStyle={s.list}>
         {steps.map((step, i) => (
           // 현재 순서는 key를 바꿔 다시 마운트해야 웹에서도 onLayout이 불린다
           <View key={i === index ? `${step.id}:on` : step.id} style={s.group}
@@ -78,7 +94,15 @@ export function MassScreen({ prefs, update }: PrefsApi) {
           </View>
         ))}
       </ScrollView>
+      )}
 
+      {preparing ? (
+        <View style={s.footer}>
+          <Pressable accessibilityRole="button" onPress={() => setPreparing(false)} style={s.next}>
+            <Text style={s.nextText}>미사 따라가기</Text>
+          </Pressable>
+        </View>
+      ) : (
       <View style={s.footer}>
         <Pressable accessibilityRole="button" disabled={index === 0} onPress={() => go(index - 1)} style={[s.prev, index === 0 && s.disabled]}>
           <Text style={s.prevText}>이전</Text>
@@ -87,6 +111,7 @@ export function MassScreen({ prefs, update }: PrefsApi) {
           <Text style={s.nextText}>{index === steps.length - 1 ? '처음으로' : '다음 순서'}</Text>
         </Pressable>
       </View>
+      )}
     </View>
   );
 }
@@ -100,6 +125,8 @@ const s = StyleSheet.create({
   count: { color: color.muted },
   list: { padding: 16, gap: 8 },
   group: { gap: 8 },
+  tip: { gap: 4, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: color.line },
+  tipTitle: { color: color.text, fontWeight: '700' },
   section: { color: color.gold, fontSize: 13, fontWeight: '700', marginTop: 8 },
   item: { minHeight: 52, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: color.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   itemText: { color: color.muted, flexShrink: 1 },
