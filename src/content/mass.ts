@@ -47,3 +47,12 @@ export const EUCHARISTIC_PRAYERS = [
   { label: '3양식', note: '주일과 축일 미사에서 자주 들어요.' },
   { label: '4양식', note: '창조부터 구원까지의 이야기를 길게 감사드려요.' },
 ];
+
+// 진행 바의 길이를 정하는 어림 시간(분). 본당과 날마다 다르다.
+export const MINUTES: Record<string, number> = {
+  enter: 3, greet: 0.5, penit: 1, kyrie: 1, gloria: 2, collect: 1,
+  r1: 3, psalm: 3, r2: 2.5, gospel: 3, homily: 12, creed: 2, inter: 3,
+  offer: 5, sanctus: 2, euch: 7,
+  father: 1.5, peace: 1, lamb: 1.5, commun: 8, after: 1.5,
+  bless: 1, send: 1,
+};

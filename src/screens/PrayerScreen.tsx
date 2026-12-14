@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { PRAYERS, PRAYER_PLACEHOLDER } from '../content/prayers';
 import type { PrefsApi } from '../storage';
-import { page } from './styles';
+import { usePage } from './styles';
 
 export function PrayerScreen({ prefs }: PrefsApi) {
   const [open, setOpen] = useState<string>();
+  const page = usePage();
   const size = { fontSize: 16 * prefs.scale, lineHeight: 26 * prefs.scale };
   return (
     <ScrollView contentContainerStyle={page.body}>

@@ -3,10 +3,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { UNITS, UNIT_NOTE } from '../content/catechism';
 import type { PrefsApi } from '../storage';
 import { Chip } from '../ui';
-import { page } from './styles';
+import { usePage } from './styles';
 
 export function CatechismScreen({ prefs, update }: PrefsApi) {
   const [openId, setOpenId] = useState<string>();
+  const page = usePage();
   const [picked, setPicked] = useState<number>();
   const unit = UNITS.find((u) => u.id === openId);
   const size = { fontSize: 16 * prefs.scale, lineHeight: 26 * prefs.scale };

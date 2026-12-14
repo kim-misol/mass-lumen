@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
-export type Prefs = { stepId: string; sunday: boolean; scale: number; passed: string[] };
+export type Prefs = { stepId: string; sunday: boolean; scale: number; passed: string[]; dark: boolean };
 
 const KEY = 'mass-lumen/prefs';
-const initial: Prefs = { stepId: 'enter', sunday: true, scale: 1, passed: [] };
+const initial: Prefs = { stepId: 'enter', sunday: true, scale: 1, passed: [], dark: false };
 
 export function usePrefs() {
   const [prefs, setPrefs] = useState<Prefs>(initial);

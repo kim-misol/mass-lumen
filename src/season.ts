@@ -49,3 +49,39 @@ export function solemnityOf(date: Date): string | null {
   if (today === annunciation) return '주님 탄생 예고 대축일';
   return null;
 }
+
+export type LiturgicalColor = 'violet' | 'rose' | 'green' | 'red' | 'white';
+
+// 그날의 전례 이름과 전례색. 성인 기념일·축일의 색은 다루지 않는다.
+export function liturgicalDayOf(date: Date): { title: string; color: LiturgicalColor } {
+  const y = date.getFullYear();
+  const today = day(y, date.getMonth() + 1, date.getDate());
+  const diff = (from: Date) => Math.round((today.getTime() - from.getTime()) / 86_400_000);
+  const sunday = today.getDay() === 0;
+  const solemnity = solemnityOf(today);
+  const season = seasonOf(today);
+  const e = easter(y);
+  const fromEaster = diff(e);
+
+  if (season === '대림') {
+    const christmas = day(y, 12, 25);
+    const week = Math.floor(diff(add(christmas, -(christmas.getDay() || 7) - 21)) / 7) + 1;
+    if (solemnity) return { title: solemnity, color: 'white' };
+    return { title: `대림 제${week}${sunday ? '주일' : '주간'}`, color: sunday && week === 3 ? 'rose' : 'violet' };
+  }
+  if (fromEaster === -7) return { title: '주님 수난 성지 주일', color: 'red' };
+  if (fromEaster === -3) return { title: '성주간 목요일', color: 'white' };
+  if (fromEaster === -2) return { title: '주님 수난 성금요일', color: 'red' };
+  if (fromEaster === -1) return { title: '성토요일', color: 'violet' };
+  if (fromEaster === 0) return { title: '주님 부활 대축일', color: 'white' };
+  if (fromEaster === 49) return { title: '성령 강림 대축일', color: 'red' };
+  if (solemnity) return { title: solemnity, color: 'white' };
+  if (season === '사순') return { title: '사순 시기', color: fromEaster === -21 ? 'rose' : 'violet' };
+  if (fromEaster > 0 && fromEaster < 49) return { title: '부활 시기', color: 'white' };
+  // 한국은 주님 공현 대축일을 1월 2~8일 사이 주일에 지낸다
+  const jan2 = day(y, 1, 2);
+  const epiphany = add(jan2, (7 - jan2.getDay()) % 7);
+  const baptism = add(epiphany, epiphany.getDate() >= 7 ? 1 : 7);
+  if (today >= day(y, 12, 25) || today <= baptism) return { title: '성탄 시기', color: 'white' };
+  return { title: '연중 시기', color: 'green' };
+}

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { EUCHARISTIC_PRAYERS } from './content/mass';
-import { color } from './theme';
+import { type Palette, useTheme } from './theme';
 
 // 사제가 어느 양식을 고르는지는 미사 때 정해지므로 저장하지 않는다
 export function EucharisticForms({ scale }: { scale: number }) {
+  const t = useTheme();
+  const s = useMemo(() => styles(t), [t]);
   const [picked, setPicked] = useState<number>();
   const note = picked === undefined ? '사제가 고른 양식을 누르면 설명이 나와요.' : EUCHARISTIC_PRAYERS[picked]!.note;
   return (
@@ -22,12 +24,12 @@ export function EucharisticForms({ scale }: { scale: number }) {
   );
 }
 
-const s = StyleSheet.create({
+const styles = (t: Palette) => StyleSheet.create({
   box: { gap: 8 },
   row: { flexDirection: 'row', gap: 6 },
-  chip: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: color.inkGold, alignItems: 'center', justifyContent: 'center' },
-  on: { backgroundColor: color.ink, borderColor: color.ink },
-  label: { color: color.inkGold, fontWeight: '700' },
-  labelOn: { color: color.card },
-  note: { color: color.inkSoft },
+  chip: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: t.accent, alignItems: 'center', justifyContent: 'center' },
+  on: { backgroundColor: t.button, borderColor: t.button },
+  label: { color: t.accent, fontWeight: '700' },
+  labelOn: { color: t.buttonText },
+  note: { color: t.soft },
 });
