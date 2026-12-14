@@ -13,6 +13,8 @@ const styles = (t: Palette) => StyleSheet.create({
   gap: { gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   start: { alignSelf: 'flex-start' },
+  tap: { minHeight: 44, justifyContent: 'center' },
+  input: { minHeight: 140, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: t.accent, color: t.ink, textAlignVertical: 'top' },
 });
 
 export function usePage() {
