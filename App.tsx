@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { CatechismScreen } from './src/screens/CatechismScreen';
+import { CopyScreen } from './src/screens/CopyScreen';
 import { MassScreen } from './src/screens/MassScreen';
 import { PrayerScreen } from './src/screens/PrayerScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -11,7 +12,7 @@ import { usePrefs } from './src/storage';
 import { paletteOf, ThemeContext } from './src/theme';
 
 const TABS = [
-  ['미사', MassScreen], ['기도문', PrayerScreen], ['교리', CatechismScreen], ['설정', SettingsScreen],
+  ['미사', MassScreen], ['기도문', PrayerScreen], ['필사', CopyScreen], ['교리', CatechismScreen], ['설정', SettingsScreen],
 ] as const;
 
 export default function App() {
