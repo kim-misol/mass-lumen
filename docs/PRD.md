@@ -27,7 +27,7 @@
 어두운 갈색 배경, 아이보리 카드, 금색 강조 (시안 C). 큰 누름 영역.
 
 ## 기술
-Expo + React Native + TypeScript. 콘텐츠 내장(오프라인), AsyncStorage. 서버·로그인 없음.
+Expo + React Native + TypeScript. 콘텐츠 내장(오프라인), AsyncStorage. 자체 서버·로그인 없음. 필사 동기화는 선택 기능으로, 사용자의 GitHub 비공개 저장소와 토큰을 쓴다.
 
 ## 콘텐츠 정책
 - 승인 전 전례문은 `(샘플)` 문구. 승인받은 본문은 `src/content/private/`(Git 제외).

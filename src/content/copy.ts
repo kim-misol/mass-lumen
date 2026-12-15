@@ -10,7 +10,7 @@ export const COPY = {
   versePlaceholder: '읽은 구절을 그대로 써 주세요.',
   verseNumber: '절 번호',
   editHint: '구절을 누르면 고칠 수 있어요. 글을 모두 지우고 저장하면 삭제돼요.',
-  privacy: '필사한 글은 이 기기에만 저장돼요. 앱을 지우면 사라지니 가끔 내보내 두세요.',
+  privacy: '동기화를 켜지 않으면 필사한 글은 이 기기에만 저장돼요. 가끔 내보내 두세요.',
   restoreHint: '내보낸 글 전체를 붙여 넣어 주세요. 같은 절은 불러온 글로 바뀌고, 나머지는 그대로 남아요.',
   restoreBad: '내보낸 글이 아니거나 일부가 잘렸어요. 아무것도 바꾸지 않았어요.',
   restored: (n: number) => `${n}개 장을 불러왔어요.`,
@@ -21,4 +21,23 @@ export const COPY = {
   chaptersDone: (done: number, total: number, unit: string) => `${total}${unit} 중 ${done}${unit} 다 씀`,
   gap: (range: string) => `${range}절은 아직 안 썼어요 · 채우기`,
   days: (n: number) => `이번 달 ${n}일 씀`,
+};
+
+export const SYNC = {
+  title: '웹·앱 필사 동기화',
+  guide: 'GitHub에 비공개 저장소를 만들고, 그 저장소 하나만 고른 fine-grained 토큰(Contents: Read and write)을 넣어 주세요. 웹과 앱에 각각 한 번씩 연결해요.',
+  repo: '저장소 (아이디/이름)',
+  token: '토큰',
+  incomplete: '저장소는 아이디/이름 모양으로 쓰고, 토큰도 넣어 주세요.',
+  privacy: '필사만 맞춰요. 토큰은 이 기기(웹은 이 브라우저)에 저장되니, 남의 기기에서는 연결하지 마세요. 같은 절을 양쪽에서 고치면 나중에 고친 글이 남아요.',
+  status: { off: '동기화를 켜지 않았어요.', syncing: '맞추는 중이에요…', ok: '맞췄어요.' },
+  problem: {
+    auth: '토큰이 맞지 않거나 쓰기 권한이 없어요. 만료됐는지도 확인해 주세요.',
+    repo: '저장소를 찾지 못했어요. 이름과 토큰의 저장소 선택을 확인해 주세요.',
+    public: '공개 저장소예요. 필사가 공개되지 않도록 비공개 저장소만 연결해요.',
+    busy: 'GitHub가 잠시 요청을 제한했어요. 조금 뒤 다시 맞추면 이어서 올라가요.',
+    conflict: '다른 기기와 동시에 저장했어요. 다시 맞춰 주세요.',
+    data: '동기화하지 못했어요. 기기에 쓴 글은 그대로 있어요.',
+    network: 'GitHub에 연결하지 못했어요. 인터넷이 되면 다시 맞춰요.',
+  },
 };

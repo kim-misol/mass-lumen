@@ -7,6 +7,7 @@ import { CopyScreen } from './src/screens/CopyScreen';
 import { MassScreen } from './src/screens/MassScreen';
 import { PrayerScreen } from './src/screens/PrayerScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { useCopyStore } from './src/copyStore';
 import { liturgicalDayOf } from './src/season';
 import { usePrefs } from './src/storage';
 import { paletteOf, ThemeContext } from './src/theme';
@@ -18,6 +19,7 @@ const TABS = [
 export default function App() {
   const [tab, setTab] = useState(0);
   const { prefs, update, ready } = usePrefs();
+  const copy = useCopyStore();
   const Screen = TABS[tab]![1];
   const { color } = liturgicalDayOf(new Date());
   const t = useMemo(() => paletteOf(color, prefs.dark), [color, prefs.dark]);
@@ -30,7 +32,7 @@ export default function App() {
           <View style={s.app}>
             {/* 미사 탭은 머리 영역과 본문을 스스로 그린다 */}
             <View style={[s.fill, tab !== 0 && [s.panel, { backgroundColor: t.panel }]]}>
-              {ready && <Screen prefs={prefs} update={update} />}
+              {ready && <Screen prefs={prefs} update={update} copy={copy} />}
             </View>
             <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.panel }}>
               <View style={[s.tabs, { borderColor: t.line }]} accessibilityRole="tablist">

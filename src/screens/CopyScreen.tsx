@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, Text } from 'react-native';
 import { bookOf } from '../content/bible';
 import { COPY } from '../content/copy';
-import { useCopyStore } from '../copyStore';
+import type { CopyStore } from '../copyStore';
 import type { PrefsApi } from '../storage';
 import { BookView } from './copy/BookView';
 import { LogView } from './copy/LogView';
@@ -12,13 +12,17 @@ import { usePage } from './styles';
 
 type Route = { name: 'map' } | { name: 'log' } | { name: 'book'; book: string } | { name: 'read'; book: string; chapter: number };
 
-export function CopyScreen({ prefs, update }: PrefsApi) {
-  const store = useCopyStore();
+export function CopyScreen({ prefs, update, copy: store }: PrefsApi & { copy: CopyStore }) {
   const page = usePage();
   const [route, setRoute] = useState<Route>({ name: 'map' });
   const [testament, setTestament] = useState(0);
   const map = () => setRoute({ name: 'map' });
   const read = (book: string, chapter: number) => setRoute({ name: 'read', book, chapter });
+
+  // 탭을 열 때 맞춘다
+  const { sync, index } = store;
+  const loaded = !!index;
+  useEffect(() => { if (loaded) sync(); }, [loaded, sync]);
 
   // Android 뒤로 버튼
   useEffect(() => {
@@ -44,7 +48,7 @@ export function CopyScreen({ prefs, update }: PrefsApi) {
     );
   }
   return (
-    <MapView index={store.index} testament={testament} onTestament={setTestament}
+    <MapView store={store} index={store.index} testament={testament} onTestament={setTestament}
       onBook={(book) => setRoute({ name: 'book', book })} onChapter={read} onLog={() => setRoute({ name: 'log' })} />
   );
 }

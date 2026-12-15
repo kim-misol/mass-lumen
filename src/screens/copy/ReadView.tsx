@@ -25,7 +25,7 @@ export function ReadView({ book, chapter, store, prefs, update, onBack, onChapte
   const busy = useRef(false);
   const scroll = useRef<ScrollViewInstance>(null);
 
-  useEffect(() => { loadVerses(key).then(setVerses).catch(() => setError(COPY.loadFailed)); }, [key]);
+  useEffect(() => { loadVerses(key).then(setVerses).catch(() => setError(COPY.loadFailed)); }, [key, store.revision]);
 
   const numbers = Object.keys(verses ?? {}).map(Number).sort((a, b) => a - b);
   const max = numbers[numbers.length - 1] ?? 0;

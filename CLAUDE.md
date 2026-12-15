@@ -1,6 +1,6 @@
 # 미사 루멘 (mass-lumen)
 
-성당이 처음인 사람을 위한 미사 안내 + 세례 교리 학습 앱. 개인용. Expo(iOS·Android·웹), TypeScript strict, 서버 없음.
+성당이 처음인 사람을 위한 미사 안내 + 세례 교리 학습 앱. 개인용. Expo(iOS·Android·웹), TypeScript strict, 자체 서버 없음(필사 동기화만 사용자의 GitHub 비공개 저장소를 씀).
 
 ## 명령
 - `npm run typecheck` · `npm run web` · `npm run ios` · `npm run android`
@@ -8,7 +8,7 @@
 
 ## 구조
 - `App.tsx` 하단 탭 5개
-- `src/screens/` 화면 · `src/content/` 문구 데이터 · `src/theme.ts` 색 · `src/storage.ts` 설정 저장 · `src/copyStore.ts` 필사 저장(장별)
+- `src/screens/` 화면 · `src/content/` 문구 데이터 · `src/theme.ts` 색 · `src/storage.ts` 설정 저장 · `src/copyStore.ts` 필사 저장(장별) · `src/copySync.ts` 필사 동기화
 - 기획: `docs/PRD.md` (기획 질문이 있을 때만 읽기)
 - 할 일과 진행 상황: `plan.md` (작업을 마치면 체크 갱신)
 
