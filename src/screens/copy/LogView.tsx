@@ -33,7 +33,8 @@ export function LogView({ store, index, onBack, onChapter }:
     const [id, chapter] = key.split('/') as [string, string];
     Object.entries(meta.days).forEach(([d, verses]) => (days[d] ??= []).push({ id, chapter: Number(chapter), verses }));
   });
-  const dates = Object.keys(days).sort().reverse();
+  // 1970-01-01은 번역본을 가져온 글이라 날짜 기록에서 뺀다
+  const dates = Object.keys(days).filter((d) => d >= '2000').sort().reverse();
 
   const now = new Date();
   const month = today(now).slice(0, 7);
