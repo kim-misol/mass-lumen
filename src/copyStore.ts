@@ -1,228 +1,170 @@
-// 필사 저장. 양이 많아 장마다 따로 저장하고, 화면용 요약(index)만 한곳에 둔다.
-// 앱 전체에서 한 번만 만든다(App.tsx). 저장과 동기화가 같은 줄을 서야 서로 덮어쓰지 않는다.
+// 성경 본문과 필사는 Supabase에 있다. 기기에는 로그인 상태만 남는다(표 정의는 supabase/schema.sql).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { type Chapter, type Entry, github, mergeChapters, serialize, type SyncConfig, SyncError, type SyncProblem, validKey, validVerses } from './copySync';
+import { BOOKS } from './content/bible';
+import { supabase } from './supabase';
 
-export type Verses = Record<string, Entry>;
+// written은 직접 쓴 날짜. 가져온 번역본은 비어 있다.
+export type Verse = { ko: string; en: string; written: string };
+export type Verses = Record<string, Verse>;
 export type Meta = { done: boolean; at: number; days: Record<string, number[]> };
 export type Index = Record<string, Meta>;
-export type SyncStatus = { state: 'off' | 'syncing' | 'ok' } | { state: 'error'; problem: SyncProblem };
+export type Status = 'setup' | 'signed-out' | 'loading' | 'ready' | 'error';
 
-const INDEX = 'mass-lumen/copy-index';
-const PREFIX = 'mass-lumen/copy/';
-const CONFIG = 'mass-lumen/sync';
-const STATE = 'mass-lumen/sync-state';
 export const chapterKey = (book: string, chapter: number) => `${book}/${chapter}`;
+const split = (key: string) => {
+  const [book, chapter] = key.split('/') as [string, string];
+  return { book, chapter: Number(chapter) };
+};
 
 export function today(date = new Date()) {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
-// 지운 절은 화면과 백업에서 뺀다
-const live = (verses: Verses): Verses => Object.fromEntries(Object.entries(verses).filter(([, v]) => v.t));
-
-async function loadChapter(key: string, meta?: Meta): Promise<Chapter> {
-  const raw = await AsyncStorage.getItem(PREFIX + key);
-  const data = raw ? JSON.parse(raw) : {};
-  // 동기화 전에 저장한 글은 절 목록만 있다
-  return data.verses ? data : { done: !!meta?.done, doneAt: 0, verses: data };
+function db() {
+  if (!supabase) throw new Error('not configured');
+  return supabase;
 }
 
-export const loadVerses = async (key: string) => live((await loadChapter(key)).verses);
-
-function daysOf(verses: Verses) {
-  const days: Meta['days'] = {};
-  Object.entries(verses).forEach(([n, v]) => (days[v.d] ??= []).push(Number(n)));
-  return days;
+function check<T>({ data, error }: { data: T; error: unknown }): T {
+  if (error) throw error;
+  return data;
 }
 
-async function put(draft: Index, key: string, chapter: Chapter) {
-  await AsyncStorage.setItem(PREFIX + key, JSON.stringify(chapter));
-  const verses = live(chapter.verses);
-  if (!Object.keys(verses).length) return void delete draft[key];
-  const at = Math.max(draft[key]?.at ?? 0, ...Object.values(verses).map((v) => v.m ?? 0));
-  draft[key] = { done: chapter.done, at, days: daysOf(verses) };
+// 한 번에 1,000줄까지만 오므로 나눠 받는다
+async function fetchAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const rows: T[] = [];
+  for (;;) {
+    const part = check(await page(rows.length, rows.length + 999)) ?? [];
+    rows.push(...part);
+    if (part.length < 1000) return rows;
+  }
 }
 
-type Backup = { app: 'mass-lumen'; version: 1; chapters: Record<string, { done: boolean; verses: Verses }> };
+type Row = { book: string; chapter: number; verse: number; ko: string | null; en: string | null; written: string | null; updated_at: string };
+
+async function loadIndex(): Promise<Index> {
+  const [written, marks] = await Promise.all([
+    fetchAll<Pick<Row, 'book' | 'chapter' | 'verse' | 'written' | 'updated_at'>>((from, to) => db().from('mass_verses').select('book,chapter,verse,written,updated_at')
+      .gt('written', '').order('book').order('chapter').order('verse').range(from, to)),
+    fetchAll<{ book: string; chapter: number }>((from, to) => db().from('mass_marks').select('book,chapter')
+      .eq('done', true).order('book').order('chapter').range(from, to)),
+  ]);
+  const index: Index = {};
+  const meta = (book: string, chapter: number) => (index[chapterKey(book, chapter)] ??= { done: false, at: 0, days: {} });
+  written.forEach((r) => {
+    const m = meta(r.book, r.chapter);
+    m.at = Math.max(m.at, Date.parse(r.updated_at));
+    (m.days[r.written!] ??= []).push(r.verse);
+  });
+  marks.forEach((r) => { meta(r.book, r.chapter).done = true; });
+  return index;
+}
+
+export async function loadVerses(key: string): Promise<Verses> {
+  const { book, chapter } = split(key);
+  const rows = check(await db().from('mass_verses').select('verse,ko,en,written').eq('book', book).eq('chapter', chapter).order('verse')) ?? [];
+  return Object.fromEntries(rows.filter((r) => r.ko || r.en)
+    .map((r) => [r.verse, { ko: r.ko ?? '', en: r.en ?? '', written: r.written ?? '' }]));
+}
+
+type Backup = { app: 'mass-lumen'; version: 1; chapters: Record<string, { done: boolean; verses: Record<string, { t: string; d: string }> }> };
 
 // 모양이 하나라도 다르면 아무것도 쓰지 않는다
 function parseBackup(text: string): Backup | undefined {
   try {
     const data = JSON.parse(text) as Backup;
-    const ok = data.app === 'mass-lumen' && data.version === 1 && Object.entries(data.chapters).every(([key, c]) =>
-      validKey(key) && typeof c.done === 'boolean' && validVerses(c.verses));
+    const ok = data.app === 'mass-lumen' && data.version === 1 && Object.entries(data.chapters).every(([key, c]) => {
+      const { book, chapter } = split(key);
+      const found = BOOKS.find((b) => b.id === book);
+      return !!found && chapter >= 1 && chapter <= found.chapters && typeof c.done === 'boolean' &&
+        Object.entries(c.verses).every(([n, v]) => /^[1-9]\d{0,2}$/.test(n) && typeof v.t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.d));
+    });
     return ok ? data : undefined;
   } catch {
     return undefined;
   }
 }
 
-// dirty: 아직 올리지 못한 장과 마지막으로 고친 시각 / shas: 마지막으로 맞춘 파일
-type SyncState = { repo: string; shas: Record<string, string>; dirty: Record<string, number> };
-const freshState = (repo: string): SyncState => ({ repo, shas: {}, dirty: {} });
-
 export function useCopyStore() {
+  const [user, setUser] = useState<{ id: string; email: string }>();
   const [index, setIndex] = useState<Index>();
-  const [failed, setFailed] = useState(false);
-  const [config, setConfig] = useState<SyncConfig>();
-  const [status, setStatus] = useState<SyncStatus>({ state: 'off' });
-  // 동기화로 글이 바뀌면 올라간다. 읽는 화면이 다시 불러온다.
+  const [status, setStatus] = useState<Status>(supabase ? 'loading' : 'setup');
+  // 새로 받아 오면 올라간다. 읽는 화면이 다시 불러온다.
   const [revision, setRevision] = useState(0);
-  const ref = useRef<Index>(undefined);
-  const configRef = useRef<SyncConfig>(undefined);
-  const state = useRef<SyncState>(freshState(''));
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const running = useRef(false);
-  const again = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const userId = useRef<string>(undefined);
 
-  // 저장은 한 번에 하나씩. 요약을 읽지 못했으면 덮어쓰지 않는다.
-  const write = useCallback(<T,>(job: (index: Index) => Promise<T>): Promise<T> => {
-    const next = queue.current.then(async () => {
-      if (!ref.current) throw new Error('not loaded');
-      const draft = { ...ref.current };
-      const result = await job(draft);
-      await AsyncStorage.setItem(INDEX, JSON.stringify(draft));
-      await AsyncStorage.setItem(STATE, JSON.stringify(state.current));
-      ref.current = draft;
-      setIndex(draft);
-      return result;
-    });
-    queue.current = next.catch(() => {});
-    return next;
+  const refresh = useCallback(async () => {
+    const asked = userId.current;
+    if (!asked) return;
+    try {
+      const next = await loadIndex();
+      if (userId.current !== asked) return;
+      setIndex(next);
+      setStatus('ready');
+      setRevision((n) => n + 1);
+    } catch {
+      if (userId.current === asked) setStatus('error');
+    }
   }, []);
 
-  const syncOnce = useCallback(async (target: SyncConfig) => {
-    const api = github(target);
-    const remote = await api.list(await api.check());
-    const local = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX)).map((k) => k.slice(PREFIX.length));
-    for (const key of new Set([...Object.keys(remote), ...local.filter(validKey)])) {
-      if (configRef.current !== target) return;
-      const sha = remote[key];
-      const stamp = state.current.dirty[key];
-      const changed = sha !== state.current.shas[key];
-      if (sha && !changed && !stamp) continue;
-      const theirs = sha && changed ? await api.read(key) : undefined;
-      const mine = await write(async (draft) => {
-        const before = await loadChapter(key, draft[key]);
-        if (!theirs) return before;
-        const merged = mergeChapters(before, theirs);
-        if (serialize(merged) !== serialize(before)) {
-          await put(draft, key, merged);
-          setRevision((n) => n + 1);
-        }
-        return merged;
-      });
-      const saved = theirs && serialize(theirs) === serialize(mine) ? sha! : await api.write(key, mine, sha);
-      await write(async () => {
-        if (configRef.current !== target) return;
-        state.current.shas[key] = saved;
-        // 올리는 동안 또 고쳤으면 다음에 다시 올린다
-        if (state.current.dirty[key] === stamp) delete state.current.dirty[key];
-      });
-    }
-  }, [write]);
-
-  const sync = useCallback(async () => {
-    if (!ref.current || !configRef.current) return;
-    if (running.current) return void (again.current = true);
-    running.current = true;
-    let retries = 2;
-    do {
-      again.current = false;
-      const target: SyncConfig | undefined = configRef.current;
-      if (!target) break;
-      setStatus({ state: 'syncing' });
-      try {
-        await syncOnce(target);
-        if (configRef.current === target) setStatus({ state: 'ok' });
-      } catch (e) {
-        const problem = e instanceof SyncError ? e.problem : 'data';
-        if (problem === 'conflict' && retries-- > 0) again.current = true;
-        else if (configRef.current === target) setStatus({ state: 'error', problem });
-      }
-    } while (again.current);
-    running.current = false;
-  }, [syncOnce]);
-
-  const syncSoon = () => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(sync, 3000);
-  };
+  useEffect(() => {
+    // 예전 GitHub 동기화에서 저장한 토큰은 지운다
+    AsyncStorage.multiRemove(['mass-lumen/sync', 'mass-lumen/sync-state']).catch(() => {});
+    if (!supabase) return;
+    // 처음 한 번(저장된 로그인)도 이 알림으로 온다
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      userId.current = session?.user.id;
+      setUser(session ? { id: session.user.id, email: session.user.email ?? '' } : undefined);
+      if (!session) { setIndex(undefined); setStatus('signed-out'); }
+    });
+    const sub = AppState.addEventListener('change', (next) => { if (next === 'active') refresh(); });
+    return () => { data.subscription.unsubscribe(); sub.remove(); };
+  }, [refresh]);
 
   useEffect(() => {
-    Promise.all([INDEX, CONFIG, STATE].map((key) => AsyncStorage.getItem(key)))
-      .then(([rawIndex, rawConfig, rawState]) => {
-        ref.current = rawIndex ? JSON.parse(rawIndex) : {};
-        configRef.current = rawConfig ? JSON.parse(rawConfig) : undefined;
-        state.current = rawState ? JSON.parse(rawState) : freshState(configRef.current?.repo ?? '');
-        setIndex(ref.current);
-        setConfig(configRef.current);
-        sync();
-      })
-      .catch(() => setFailed(true));
-    // 앱이나 웹 탭으로 돌아올 때 맞춘다
-    const sub = AppState.addEventListener('change', (next) => { if (next === 'active') sync(); });
-    return () => sub.remove();
-  }, [sync]);
+    if (!user?.id) return;
+    setStatus('loading');
+    refresh();
+  }, [user?.id, refresh]);
 
-  const connect = async (next: SyncConfig) => {
-    await github(next).check();
-    await write(async () => {
-      if (state.current.repo !== next.repo) state.current = freshState(next.repo);
-      await AsyncStorage.setItem(CONFIG, JSON.stringify(next));
-      configRef.current = next;
-    });
-    setConfig(next);
-    sync();
-  };
+  // 본문은 그대로 두고 화면의 진행 상황만 다시 받는다
+  const reloadIndex = async () => setIndex(await loadIndex());
 
-  const disconnect = async () => {
-    clearTimeout(timer.current);
-    configRef.current = undefined;
-    await write(async () => {
-      state.current = freshState('');
-      await AsyncStorage.removeItem(CONFIG);
-    });
-    setConfig(undefined);
-    setStatus({ state: 'off' });
-  };
-
-  // 빈 글을 저장하면 그 절을 지운다
+  // 빈 글을 저장하면 한글을 지운다. 영어 원문이 없는 절은 줄째 지운다.
   const saveVerse = async (key: string, n: number, text: string) => {
-    const verses = await write(async (draft) => {
-      const chapter = await loadChapter(key, draft[key]);
-      const old = chapter.verses[n];
-      const t = text.trim();
-      if (t === (old?.t ?? '')) return live(chapter.verses);
-      chapter.verses[n] = { t, d: old?.t ? old.d : today(), m: Date.now() };
-      if (!Object.keys(live(chapter.verses)).length) Object.assign(chapter, { done: false, doneAt: Date.now() });
-      await put(draft, key, chapter);
-      state.current.dirty[key] = Date.now();
-      return live(chapter.verses);
-    });
-    syncSoon();
-    return verses;
+    const where = split(key);
+    const old = (await loadVerses(key))[n];
+    const t = text.trim();
+    const row = { ...where, verse: n };
+    if (t !== (old?.ko ?? '')) {
+      const updated_at = new Date().toISOString();
+      if (t) check(await db().from('mass_verses').upsert({ ...row, ko: t, written: old?.written || today(), updated_at }));
+      else if (old?.en) check(await db().from('mass_verses').update({ ko: '', written: '', updated_at }).match(row));
+      else check(await db().from('mass_verses').delete().match(row));
+      // 요약 갱신에 실패해도 저장은 된 것이다
+      reloadIndex().catch(() => {});
+    }
+    return loadVerses(key);
   };
 
   const setDone = async (key: string, done: boolean) => {
-    await write(async (draft) => {
-      await put(draft, key, { ...(await loadChapter(key, draft[key])), done, doneAt: Date.now() });
-      state.current.dirty[key] = Date.now();
-    });
-    syncSoon();
+    check(await db().from('mass_marks').upsert({ ...split(key), done }));
+    await reloadIndex();
   };
 
   const exportAll = async () => {
-    await queue.current;
+    const rows = await fetchAll<Pick<Row, 'book' | 'chapter' | 'verse' | 'ko' | 'written'>>((from, to) => db().from('mass_verses').select('book,chapter,verse,ko,written')
+      .neq('ko', '').order('book').order('chapter').order('verse').range(from, to));
+    const current = await loadIndex();
     const chapters: Backup['chapters'] = {};
-    for (const [key, meta] of Object.entries(ref.current ?? {})) {
-      chapters[key] = { done: meta.done, verses: await loadVerses(key) };
-    }
+    rows.forEach((r) => {
+      const key = chapterKey(r.book, r.chapter);
+      const c = (chapters[key] ??= { done: !!current[key]?.done, verses: {} });
+      c.verses[r.verse] = { t: r.ko!, d: r.written || '1970-01-01' };
+    });
     const backup: Backup = { app: 'mass-lumen', version: 1, chapters };
     return JSON.stringify(backup);
   };
@@ -231,24 +173,23 @@ export function useCopyStore() {
   const importAll = async (text: string) => {
     const data = parseBackup(text.trim());
     if (!data) return undefined;
-    const count = await write(async (draft) => {
-      for (const [key, c] of Object.entries(data.chapters)) {
-        const chapter = await loadChapter(key, draft[key]);
-        const now = Date.now();
-        for (const [n, v] of Object.entries(c.verses)) {
-          if (v.t && v.t !== chapter.verses[n]?.t) chapter.verses[n] = { t: v.t, d: v.d, m: now };
-        }
-        if (c.done && !chapter.done) Object.assign(chapter, { done: true, doneAt: now });
-        await put(draft, key, chapter);
-        state.current.dirty[key] = now;
-      }
-      return Object.keys(data.chapters).length;
-    });
-    syncSoon();
-    return count;
+    const updated_at = new Date().toISOString();
+    const rows = Object.entries(data.chapters).flatMap(([key, c]) => Object.entries(c.verses).filter(([, v]) => v.t)
+      .map(([n, v]) => ({ ...split(key), verse: Number(n), ko: v.t, written: v.d < '2000' ? '' : v.d, updated_at })));
+    for (let i = 0; i < rows.length; i += 500) check(await db().from('mass_verses').upsert(rows.slice(i, i + 500)));
+    const marks = Object.entries(data.chapters).filter(([, c]) => c.done).map(([key]) => ({ ...split(key), done: true }));
+    if (marks.length) check(await db().from('mass_marks').upsert(marks));
+    await refresh();
+    return Object.keys(data.chapters).length;
   };
 
-  return { index, failed, revision, config, status, saveVerse, setDone, exportAll, importAll, connect, disconnect, sync };
+  const signIn = async (email: string, password: string) => {
+    const { error } = await db().auth.signInWithPassword({ email, password });
+    if (error) throw error;
+  };
+  const signOut = async () => { await db().auth.signOut(); };
+
+  return { index, status, email: user?.email, revision, refresh, saveVerse, setDone, exportAll, importAll, signIn, signOut };
 }
 
 export type CopyStore = ReturnType<typeof useCopyStore>;

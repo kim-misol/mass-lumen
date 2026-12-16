@@ -27,7 +27,7 @@
 어두운 갈색 배경, 아이보리 카드, 금색 강조 (시안 C). 큰 누름 영역.
 
 ## 기술
-Expo + React Native + TypeScript. 콘텐츠 내장(오프라인), AsyncStorage. 자체 서버·로그인 없음. 필사 동기화는 선택 기능으로, 사용자의 GitHub 비공개 저장소와 토큰을 쓴다.
+Expo + React Native + TypeScript. 콘텐츠 내장(오프라인), AsyncStorage. 자체 서버 없음. 성경 본문(한·영)과 필사는 Supabase에 두며 로그인과 인터넷이 필요하다. 나머지는 오프라인으로 동작한다.
 
 ## 콘텐츠 정책
 - 승인 전 전례문은 `(샘플)` 문구. 승인받은 본문은 `src/content/private/`(Git 제외).

@@ -43,6 +43,7 @@ export function LogView({ store, index, onBack, onChapter }:
   const cells = [...Array(first).fill(0), ...Array.from({ length }, (_, i) => i + 1)] as number[];
 
   const exportAll = async () => {
+    setMessage(COPY.loading);
     try {
       const text = await store.exportAll();
       if (Platform.OS === 'web') {
@@ -55,6 +56,7 @@ export function LogView({ store, index, onBack, onChapter }:
       } else {
         await Share.share({ message: text });
       }
+      setMessage(undefined);
     } catch {
       setMessage(COPY.exportFailed);
     }

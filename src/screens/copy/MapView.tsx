@@ -1,11 +1,10 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BOOKS, type Book, bookOf, TESTAMENTS } from '../../content/bible';
 import { COPY } from '../../content/copy';
-import { chapterKey, type CopyStore, type Index } from '../../copyStore';
+import { chapterKey, type Index } from '../../copyStore';
 import { useTheme } from '../../theme';
 import { Chip } from '../../ui';
 import { usePage } from '../styles';
-import { statusText } from '../SyncSection';
 import { Button, Cell, type CellState, Legend } from './parts';
 
 const stateOf = (book: Book, index: Index): CellState => {
@@ -14,13 +13,12 @@ const stateOf = (book: Book, index: Index): CellState => {
   return metas.some(Boolean) ? 'now' : 'none';
 };
 
-export function MapView({ store, index, testament, onTestament, onBook, onChapter, onLog }: {
-  store: CopyStore; index: Index; testament: number; onTestament: (i: number) => void; onBook: (id: string) => void;
+export function MapView({ index, testament, onTestament, onBook, onChapter, onLog }: {
+  index: Index; testament: number; onTestament: (i: number) => void; onBook: (id: string) => void;
   onChapter: (id: string, chapter: number) => void; onLog: () => void;
 }) {
   const page = usePage();
   const t = useTheme();
-  // 방금 동기화로 받은 글도 바로 반영되게 매번 계산한다
   const states = new Map(BOOKS.map((b) => [b.id, stateOf(b, index)]));
   const last = Object.entries(index).sort((a, b) => b[1].at - a[1].at)[0]?.[0].split('/');
   const lastBook = last && bookOf(last[0]!);
@@ -33,7 +31,6 @@ export function MapView({ store, index, testament, onTestament, onBook, onChapte
           <Chip label={COPY.logTitle} onPress={onLog} />
         </View>
         <Text style={page.note}>{COPY.booksDone([...states.values()].filter((v) => v === 'done').length, BOOKS.length)}</Text>
-        {store.config && <Text style={page.note}>{statusText(store)}</Text>}
         <View style={page.row}>
           {TESTAMENTS.map((item, i) => (
             <Chip key={item.label} label={`${item.label} ${item.groups.reduce((n, g) => n + g.books.length, 0)}권`}

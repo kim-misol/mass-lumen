@@ -22,10 +22,14 @@ export function ReadView({ book, chapter, store, prefs, update, onBack, onChapte
   // at은 쓰는 칸의 자리, draft는 저장 전의 새 글(안 고쳤으면 없음)
   const [writing, setWriting] = useState<{ at: number; number: string; draft?: string }>();
   const [error, setError] = useState<string>();
+  // 영어 원문으로 보고 있는 절
+  const [english, setEnglish] = useState<ReadonlySet<number>>(new Set());
   const busy = useRef(false);
   const scroll = useRef<ScrollViewInstance>(null);
 
-  useEffect(() => { loadVerses(key).then(setVerses).catch(() => setError(COPY.loadFailed)); }, [key, store.revision]);
+  useEffect(() => {
+    loadVerses(key).then((next) => { setVerses(next); setError(undefined); }).catch(() => setError(COPY.loadFailed));
+  }, [key, store.revision]);
 
   const numbers = Object.keys(verses ?? {}).map(Number).sort((a, b) => a - b);
   const max = numbers[numbers.length - 1] ?? 0;
@@ -41,8 +45,13 @@ export function ReadView({ book, chapter, store, prefs, update, onBack, onChapte
   const start = (n: number) => setWriting({ at: n, number: String(n) });
   const append = () => { start(max + 1); setTimeout(() => scroll.current?.scrollToEnd(), 100); };
   const renumber = (value: string) => writing && setWriting({ ...writing, number: value.replace(/\D/g, '').slice(0, 3) });
-  const saved = verses?.[writing?.number ?? '']?.t;
+  const saved = verses?.[writing?.number ?? '']?.ko || undefined;
   const value = writing?.draft ?? saved ?? '';
+  const toggle = (n: number) => {
+    const next = new Set(english);
+    if (!next.delete(n)) next.add(n);
+    setEnglish(next);
+  };
   const save = async () => {
     const n = Number(writing?.number);
     if (!writing || !n || busy.current) return;
@@ -93,6 +102,8 @@ export function ReadView({ book, chapter, store, prefs, update, onBack, onChapte
       <ScrollView ref={scroll} contentContainerStyle={page.body} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={page.title}>{chapter}{book.unit}</Text>
         {error && !writing && <Text style={[page.text, { color: t.accent }]}>{error}</Text>}
+        {!verses && !error && <Text style={page.note}>{COPY.loading}</Text>}
+        {numbers.length > 0 && <Text style={page.note}>{COPY.editHint}</Text>}
         {verses && !rows.length && !writing && <Text style={page.note}>{COPY.emptyChapter}</Text>}
         {rows.map((n, i) => {
           const from = (rows[i - 1] ?? 0) + 1;
@@ -104,9 +115,11 @@ export function ReadView({ book, chapter, store, prefs, update, onBack, onChapte
                 </Pressable>
               )}
               {n === target ? composer : (
-                <Pressable accessibilityRole="button" accessibilityLabel={`${n}절 고치기: ${verses![n]!.t}`} onPress={() => open(n)} style={s.verse}>
+                <Pressable accessibilityRole="button" accessibilityHint={COPY.editHint} onPress={() => toggle(n)} onLongPress={() => open(n)} style={s.verse}>
                   <Text style={[s.mark, { color: t.accent, lineHeight: size.lineHeight }]}>{n}</Text>
-                  <Text style={[s.body, size, { color: t.ink }]}>{verses![n]!.t}</Text>
+                  {english.has(n)
+                    ? <Text style={[s.body, size, { color: t.accent }]}>{verses![n]?.en || COPY.noEnglish}</Text>
+                    : <Text style={[s.body, size, { color: verses![n]?.ko ? t.ink : t.soft }]}>{verses![n]?.ko || COPY.noKorean}</Text>}
                 </Pressable>
               )}
             </Fragment>
@@ -114,7 +127,6 @@ export function ReadView({ book, chapter, store, prefs, update, onBack, onChapte
         })}
         {numbers.length > 0 && (
           <>
-            <Text style={page.note}>{COPY.editHint}</Text>
             <View style={page.row}>
               <Chip label={done ? `✓ 이 ${book.unit} 다 썼어요` : `이 ${book.unit} 다 썼어요`} on={done}
                 onPress={() => store.setDone(key, !done).catch(() => setError(COPY.saveFailed))} />
@@ -125,7 +137,7 @@ export function ReadView({ book, chapter, store, prefs, update, onBack, onChapte
       {!writing && (
         <View style={s.foot}>
           <Button label={`‹ 이전`} flex={1} disabled={chapter <= 1} onPress={() => onChapter(chapter - 1)} />
-          <Button label={`${max + 1}절부터 쓰기`} main flex={2} disabled={!verses} onPress={append} />
+          <Button label={`${max + 1}절 추가`} main flex={2} disabled={!verses} onPress={append} />
           <Button label={`다음 ›`} flex={1} disabled={chapter >= book.chapters} onPress={() => onChapter(chapter + 1)} />
         </View>
       )}
