@@ -15,7 +15,7 @@ export function MassScreen({ prefs, update }: PrefsApi) {
   const t = useTheme();
   const s = useMemo(() => styles(t), [t]);
   const [practice, setPractice] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  const [revealed, setRevealed] = useState<number[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [ordering, setOrdering] = useState(false);
 
@@ -33,11 +33,11 @@ export function MassScreen({ prefs, update }: PrefsApi) {
   const big = (n: number) => ({ fontSize: n * prefs.scale, lineHeight: n * prefs.scale * 1.55 });
 
   const go = (i: number) => {
-    setRevealed(false);
+    setRevealed([]);
     setOrdering(false);
     update({ stepId: steps[(i + steps.length) % steps.length]!.id });
   };
-  useEffect(() => setRevealed(false), [practice]);
+  useEffect(() => setRevealed([]), [practice, currentId]);
 
   return (
     <View style={s.fill}>
@@ -79,17 +79,21 @@ export function MassScreen({ prefs, update }: PrefsApi) {
               <Text style={[s.ink, s.bold, s.name, big(22)]}>{step.name}</Text>
               <Text style={s.pose}>{step.pose}</Text>
             </View>
-            <Text style={[s.soft, big(15)]}>{step.who} · {step.lead}</Text>
-            {practice && !revealed ? (
-              <Pressable accessibilityRole="button" onPress={() => setRevealed(true)} style={s.reveal}>
-                <Text style={s.accent}>내 응답을 떠올린 뒤 눌러 확인</Text>
-              </Pressable>
-            ) : (
-              <View style={s.mineBox}>
+            {!!step.lead && <Text style={[s.soft, big(15)]}>{step.who} · {step.lead}</Text>}
+            {step.lines.map((line, i) => (
+              <View key={i} style={s.mineBox}>
+                {line.say && <Text style={[s.soft, big(14)]}><Text style={s.bold}>{line.who}</Text> · {line.say}</Text>}
                 <Text style={[s.accent, s.label]}>내가 할 것</Text>
-                <Text style={[s.ink, big(23)]}>{step.mine}</Text>
+                {practice && !revealed.includes(i) ? (
+                  <Pressable accessibilityRole="button" onPress={() => setRevealed([...revealed, i])} style={s.reveal}>
+                    <Text style={s.accent}>내 응답을 떠올린 뒤 눌러 확인</Text>
+                  </Pressable>
+                ) : (
+                  <Text style={[s.ink, big(21)]}>{line.mine}</Text>
+                )}
+                {line.note && <Text style={[s.soft, big(13)]}>{line.note}</Text>}
               </View>
-            )}
+            ))}
             {step.id === 'euch' && <EucharisticForms scale={prefs.scale} />}
             {step.link && (
               <Pressable accessibilityRole="link" onPress={() => Linking.openURL(READINGS_URL)} style={s.link}>
@@ -159,7 +163,7 @@ const styles = (t: Palette) => StyleSheet.create({
   label: { fontSize: 12, fontWeight: '700' },
   mineBox: { gap: 4 },
   tip: { gap: 4, padding: 14, borderRadius: 14, backgroundColor: t.tint },
-  reveal: { minHeight: 72, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: t.accent, alignItems: 'center', justifyContent: 'center' },
+  reveal: { minHeight: 56, borderRadius: 14, borderWidth: 2, borderStyle: 'dashed', borderColor: t.accent, alignItems: 'center', justifyContent: 'center' },
   link: { minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: t.accent, alignItems: 'center', justifyContent: 'center' },
   toggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 20, backgroundColor: t.tint },
   next: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
