@@ -5,7 +5,7 @@ import { Chip } from '../ui';
 import { usePage } from './styles';
 import { AccountSection } from './AccountSection';
 
-const SIZES = [['보통', 1], ['크게', 1.2], ['매우 크게', 1.4]] as const;
+const SIZES = [['작게', 0.85], ['보통', 1], ['크게', 1.2], ['매우 크게', 1.4]] as const;
 
 export function SettingsScreen({ prefs, update, copy }: PrefsApi & { copy: CopyStore }) {
   const page = usePage();

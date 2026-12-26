@@ -9,7 +9,7 @@ import { Chip } from '../../ui';
 import { usePage } from '../styles';
 import { Back, Button } from './parts';
 
-const NEXT_SCALE: Record<number, number> = { 1: 1.2, 1.2: 1.4, 1.4: 1 };
+const NEXT_SCALE: Record<number, number> = { 0.85: 1, 1: 1.2, 1.2: 1.4, 1.4: 0.85 };
 
 // 부모가 key를 장마다 바꿔 주므로 상태는 장 하나의 것이다
 export function ReadView({ book, chapter, store, prefs, update, onBack, onChapter }: PrefsApi & {

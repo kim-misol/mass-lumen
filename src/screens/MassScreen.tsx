@@ -89,7 +89,7 @@ export function MassScreen({ prefs, update }: PrefsApi) {
                     <Text style={s.accent}>내 응답을 떠올린 뒤 눌러 확인</Text>
                   </Pressable>
                 ) : (
-                  <Text style={[s.ink, big(21)]}>{line.mine}</Text>
+                  <Text style={[s.ink, big(18)]}>{line.mine}</Text>
                 )}
                 {line.note && <Text style={[s.soft, big(13)]}>{line.note}</Text>}
               </View>
