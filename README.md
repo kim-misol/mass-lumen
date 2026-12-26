@@ -28,4 +28,4 @@ npm run web
 사용하려면 승인이 필요합니다. 교리 설명은 학습용 요약이며 본당의 예비신자 교리를 대신하지 않습니다.
 
 ## 웹에서 바로 쓰기
-https://kim-misol.github.io/mass-lumen/ (설치 없이 열려요. 전례 문구는 샘플이에요.)
+https://kim-misol.github.io/mass-lumen/ (설치 없이 열려요. 전례 문구는 공식 전례문과 대조하지 않았어요.)
