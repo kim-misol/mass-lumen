@@ -6,6 +6,8 @@ import { EucharisticForms } from '../EucharisticForms';
 import { minutesLabel, OrderSheet } from '../OrderSheet';
 import { PoseFigure } from '../PoseFigure';
 import { ProgressBar } from '../ProgressBar';
+import { ScoreAnswer } from '../score/ScoreAnswer';
+import { scoreFor } from '../score/scores';
 import { liturgicalDayOf, seasonOf, solemnityOf } from '../season';
 import type { PrefsApi } from '../storage';
 import { type Palette, useTheme } from '../theme';
@@ -80,20 +82,28 @@ export function MassScreen({ prefs, update }: PrefsApi) {
               <Text style={s.pose}>{step.pose}</Text>
             </View>
             {!!step.lead && <Text style={[s.soft, big(15)]}>{step.who} · {step.lead}</Text>}
-            {step.lines.map((line, i) => (
-              <View key={i} style={s.mineBox}>
-                {line.say && <Text style={[s.soft, big(14)]}><Text style={s.bold}>{line.who}</Text> · {line.say}</Text>}
-                <Text style={[s.accent, s.label]}>내가 할 것</Text>
-                {practice && !revealed.includes(i) ? (
-                  <Pressable accessibilityRole="button" onPress={() => setRevealed([...revealed, i])} style={s.reveal}>
-                    <Text style={s.accent}>내 응답을 떠올린 뒤 눌러 확인</Text>
-                  </Pressable>
-                ) : (
-                  <Text style={[s.ink, big(18)]}>{line.mine}</Text>
-                )}
-                {line.note && <Text style={[s.soft, big(13)]}>{line.note}</Text>}
-              </View>
-            ))}
+            {step.lines.map((line, i) => {
+              const hidden = practice && !revealed.includes(i);
+              const score = hidden ? undefined : scoreFor(step.id, i);
+              const heading = <Text style={[s.accent, s.label]}>내가 할 것</Text>;
+              const mine = <Text style={[s.ink, big(18)]}>{line.mine}</Text>;
+              return (
+                <View key={i} style={s.mineBox}>
+                  {line.say && <Text style={[s.soft, big(14)]}><Text style={s.bold}>{line.who}</Text> · {line.say}</Text>}
+                  {score ? <ScoreAnswer score={score} heading={heading}>{mine}</ScoreAnswer> : (
+                    <>
+                      {heading}
+                      {hidden ? (
+                        <Pressable accessibilityRole="button" onPress={() => setRevealed([...revealed, i])} style={s.reveal}>
+                          <Text style={s.accent}>내 응답을 떠올린 뒤 눌러 확인</Text>
+                        </Pressable>
+                      ) : mine}
+                    </>
+                  )}
+                  {line.note && <Text style={[s.soft, big(13)]}>{line.note}</Text>}
+                </View>
+              );
+            })}
             {step.id === 'euch' && <EucharisticForms scale={prefs.scale} />}
             {step.link && (
               <Pressable accessibilityRole="link" onPress={() => Linking.openURL(READINGS_URL)} style={s.link}>
