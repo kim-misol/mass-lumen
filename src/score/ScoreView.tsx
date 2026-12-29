@@ -134,9 +134,11 @@ export default function ScoreView({ abc, bpm: baseBpm, verse, onVerse, colors, a
   return (
     <div ref={root} className={full ? 'score score-full' : 'score'}>
       <style>{css(colors)}</style>
-      <div className="score-row">
-        {Array.from({ length: verseCount(abc) + 1 }, (_, i) => chip(i ? `${i}절` : '전체', () => { onVerse(i); }, verse === i))}
-      </div>
+      {verseCount(abc) > 1 && (
+        <div className="score-row">
+          {Array.from({ length: verseCount(abc) + 1 }, (_, i) => chip(i ? `${i}절` : '전체', () => { onVerse(i); }, verse === i))}
+        </div>
+      )}
       {full && (
         <>
           <div className="score-row">
